@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { makeMaterials, markerTexture } from './textures.js';
 import { buildHouse } from './house.js';
+import { buildLot } from './lot.js';
 import { fx, fz, PX_PER_FT, ORIGIN, ROOMS, PHOTOS, BLOCKS, DECK, PORCH } from './plan.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,18 +48,19 @@ camera.rotation.order = 'YXZ';
 
 scene.add(new THREE.HemisphereLight('#e6f1ff', '#8c8a6c', 0.4));
 const sun = new THREE.DirectionalLight('#fff0d2', 4.4);
-sun.position.copy(sunDir).multiplyScalar(80).add(new THREE.Vector3(6, 0, -8));
+sun.position.copy(sunDir).multiplyScalar(140).add(new THREE.Vector3(6, 0, -8));
 sun.target.position.set(6, 0, -8);
 sun.castShadow = true;
 sun.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096);
 sun.shadow.radius = 2.5;
-Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 180 });
+Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, near: 1, far: 320 });
 sun.shadow.bias = -0.0006;
 sun.shadow.normalBias = 0.06;
 scene.add(sun, sun.target);
 
 const M = makeMaterials();
 const { roof, colliders, wallLines } = buildHouse(scene, M);
+buildLot(scene, M, colliders);
 
 // ---------- photo markers ----------
 const markerMat = new THREE.SpriteMaterial({ map: markerTexture(), depthWrite: false });
@@ -79,7 +81,7 @@ const orbit = new OrbitControls(camera, canvas);
 orbit.target.copy(CENTER);
 orbit.maxPolarAngle = Math.PI / 2 - 0.06;
 orbit.minDistance = 12;
-orbit.maxDistance = 150;
+orbit.maxDistance = 230;
 orbit.enableDamping = true;
 
 const me = { x: fx(600), z: fz(330), yaw: Math.PI, pitch: 0, base: 0 };
@@ -99,7 +101,7 @@ function setMode(next, keepRoof) {
   if (mode === 'doll') {
     camera.fov = 45;
     const far = Math.max(1, 1.3 / camera.aspect); // pull back on tall phone screens
-    camera.position.set(CENTER.x - 12 * far, 50 * far, CENTER.z + 46 * far);
+    camera.position.set(CENTER.x - 10 * far, 62 * far, CENTER.z + 70 * far);
     orbit.target.copy(CENTER);
     orbit.update();
     hint.textContent = 'Drag to orbit, scroll or pinch to zoom. Pick a camera marker or a photo to stand where it was taken.';
@@ -284,7 +286,7 @@ function collide() {
       if (i === 0) me.x = c.x0 - RADIUS; else if (i === 1) me.x = c.x1 + RADIUS; else if (i === 2) me.z = c.z0 - RADIUS; else me.z = c.z1 + RADIUS;
     }
   }
-  me.x = Math.max(-70, Math.min(90, me.x)); me.z = Math.max(-80, Math.min(70, me.z));
+  me.x = Math.max(-130, Math.min(130, me.x)); me.z = Math.max(-135, Math.min(84, me.z));
 }
 function step(dt) {
   let f = 0, s = 0;

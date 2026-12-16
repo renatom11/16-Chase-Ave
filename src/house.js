@@ -414,7 +414,6 @@ export function buildHouse(scene, M) {
       }
     }
   }
-  pine(60, -330, 26); pine(1560, -260, 30); pine(1640, 560, 24);
 
   function flatRed() { return M.red || (M.red = new THREE.MeshStandardMaterial({ color: '#8e2f2f', roughness: 0.5 })); }
 
