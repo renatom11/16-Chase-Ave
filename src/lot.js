@@ -47,7 +47,6 @@ export function buildLot(scene, M, colliders) {
   box(300, 0.02, 0.5, flat('#e9e9e4'), 0, G + 0.06, 63.5);         // its painted edge line
   patch(-60, -43, -150, 62, asphaltT, 0.045);                      // side street
   patch(-43, -12, -52, -16, gravelT, 0.03, 5, 2.5);                // parking
-  patch(-43, -30, -16, 20, gravelT, 0.03, 5, 2.5);
   {
     const t = meadowT.clone(); t.needsUpdate = true; t.repeat.set(5, 7);
     const m = new THREE.Mesh(new THREE.BoxGeometry(24, 1.5, 36), new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 4, roughness: 1 }));
@@ -109,7 +108,26 @@ export function buildLot(scene, M, colliders) {
     solid(x - 0.9, x + 0.9, z - 0.9, z + 0.9);
   }
   tree(-24, 10, 27, 9); tree(9, -50, 32, 13); tree(47, -20, 24, 9, 0.35); tree(-70, -70, 30, 13);
-  tree(30, -100, 34, 15); tree(96, -32, 26, 10); tree(-18, -108, 28, 12); tree(-76, 40, 24, 10);
+  tree(30, -100, 34, 15); tree(96, -32, 26, 10);
+
+  // ---------- more that the top-down aerial shows ----------
+  {
+    // bare patch in the back lawn (also in the photo of the back of the cottage)
+    const dirt = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), flat('#8a7355'));
+    dirt.rotation.x = -Math.PI / 2; dirt.position.set(20, G + 0.04, -44); dirt.scale.y = 0.75; put(dirt, false);
+    patch(96, 150, -44, -30, gravelT, 0.03, 5, 2.5);                 // gravel drive to the cottages on the east
+    for (let i = 0; i < 5; i++) {                                    // clipped evergreens beside that cottage
+      const c = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6.5, 9), M.pineLeaf);
+      c.position.set(100 + i * 5.2, G + 3.25, 8); put(c);
+    }
+    for (let i = 0; i < 6; i++) clump(-72, -42 + i * 7.5, 2.1, i % 2 ? M.leaf : flat('#7a4a3f', { flatShading: true })); // shrubs along the white house
+    patch(-104, -80, 8, 26, mulchT, 0.04, 6, 1);                     // its patio
+    const pole = flat('#6b5a48');                                    // utility pole on the side street
+    box(0.7, 30, 0.7, pole, -47, G + 15, -72); box(7, 0.4, 0.4, pole, -47, G + 28, -72);
+    const lat = flat('#b9b2a2');                                     // pergola beside the windmill
+    for (const [px, pz] of [[70, -36], [80, -36], [70, -24], [80, -24]]) box(0.4, 8, 0.4, lat, px, G + 4, pz);
+    for (let i = 0; i < 7; i++) box(11.5, 0.25, 0.3, lat, 75, G + 8.1, -36 + i * 2);
+  }
 
   // ---------- cars ----------
   const glassDark = flat('#1c2228', { roughness: 0.15, metalness: 0.4 }), tyre = flat('#17181a');
@@ -226,6 +244,6 @@ export function buildLot(scene, M, colliders) {
     building(-236, 150, 22, 70, 17, 'z', M.ext, 0.5, false);
     box(0.35, 26, 0.35, picket, 112, G + 13, 172);        // flagpole
     box(4.2, 2.6, 0.08, flat('#b23a48'), 114.3, G + 24.4, 172);
-    tree(-2, 132, 20, 8); tree(40, 118, 18, 7); tree(-70, 112, 22, 9); tree(118, 100, 22, 9);
+    tree(-2, 132, 20, 8); tree(40, 118, 18, 7); tree(-70, 112, 22, 9);
   }
 }

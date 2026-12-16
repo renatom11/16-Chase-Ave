@@ -401,7 +401,6 @@ export function buildHouse(scene, M) {
     }
   }
   bush(1130, 660, 3.6); bush(1200, 590, 2.2, true); bush(400, 595, 2.2); bush(1355, 420, 2.2, true); bush(1350, 300, 2.0, true);
-  bush(175, 300, 2.6); bush(560, 625, 1.8, true);
   function pine(px, py, h) {
     cyl(0.5, 0.8, h, M.bark, fx(px), GROUND + h / 2, fz(py), scene, 8);
     for (let i = 0; i < 4; i++) {

@@ -22,7 +22,7 @@ python3 -m http.server 8000
   The plan prints each room's dimensions, which give a scale of 23 pixels per foot.
 - `src/house.js` turns that into geometry and adds roofs, furniture and fixtures.
 - `src/lot.js` adds the surroundings (roads, parking, fence, trees, neighbouring buildings), placed by eye
-  from the listing's aerial photo.
+  from the listing's two aerial photos. Only things visible in those photos are included.
 - `src/textures.js` draws every surface procedurally on a canvas.
 - Lighting is a physical sky that also lights the scene, a shadow-casting sun, and an ambient occlusion
   pass (the "High detail" toggle, off by default on touch devices).
