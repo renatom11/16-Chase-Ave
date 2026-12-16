@@ -190,4 +190,42 @@ export function buildLot(scene, M, colliders) {
     [[60, 12, gold], [66, 20, sage], [61, 30, M.leaf], [66, 40, gold], [62, 50, sage], [80, 12, gold], [86, 22, sage], [80, 32, M.leaf], [86, 42, gold], [81, 52, sage], [88, 8, M.leaf]]
       .forEach(([x, z, m], i) => clump(x, z, 2 + (i % 3) * 0.5, m, 0.9));
   }
+
+  // ---------- across the front road, down to Nantucket Sound ----------
+  // From the listing's second aerial, which looks over the cottage to the water.
+  {
+    const land = new THREE.Mesh(new THREE.PlaneGeometry(3200, 1900), flat('#5f9a3c'));
+    land.rotation.x = -Math.PI / 2; land.position.set(0, G - 0.03, -748); put(land, false);
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(3200, 22), flat('#dccfa8'));
+    sand.rotation.x = -Math.PI / 2; sand.position.set(0, G + 0.02, 209); put(sand, false);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(3200, 1500), new THREE.MeshStandardMaterial({ color: '#2c6a8e', roughness: 0.22, metalness: 0.15 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(0, G - 0.4, 966); put(sea, false);
+    colliders.push({ x0: -400, x1: 400, z0: 214, z1: 230 }); // the waterline
+
+    for (let x = -146; x < 150; x += 14) box(8, 0.02, 0.4, flat('#e2b93b'), x, G + 0.065, 74); // centre line
+    patch(-22, 16, 90, 126, gravelT, 0.03, 5, 2.5);      // gravel lot with a white fence
+    patch(20, 62, 87, 97, gravelT, 0.03, 5, 2.5);        // shoulder where the red cars park
+    patch(-200, -96, 92, 140, asphaltT, 0.04);           // the inn's car park
+    const picket = flat('#f1f0ea');
+    for (const [x0, z0, x1, z1] of [[-22, 90, 16, 90], [-22, 90, -22, 126]]) {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      box(x1 === x0 ? 0.25 : len, 3.2, z1 === z0 ? 0.25 : len, picket, (x0 + x1) / 2, G + 1.6, (z0 + z1) / 2);
+    }
+    car(-8, 100, 0.3, '#f2f3f3', 'suv'); car(8, 96, 0.2, '#f2f3f3', 'sedan');
+    car(30, 92, 0.25, '#a8232b', 'suv'); car(50, 91, 0.2, '#a8232b', 'suv');
+    const lot = ['#d9dadb', '#2a2e35', '#a8232b', '#5d6873', '#f2f3f3', '#30415a', '#8d9196'];
+    for (let i = 0; i < 12; i++) for (const row of [0, 1]) if ((i * 3 + row) % 5) car(-192 + i * 8, 102 + row * 28, Math.PI / 2, lot[(i + row * 3) % lot.length], i % 3 ? 'sedan' : 'suv');
+
+    building(88, 122, 24, 17, 8.5, 'x', clap);            // small white cottage east
+    building(58, 152, 20, 30, 8.5, 'z', M.ext);           // grey cottage by the water
+    building(26, 152, 22, 30, 17, 'z', M.ext, 0.7);       // pair of two-storey houses
+    building(4, 162, 18, 24, 17, 'z', clap, 0.7);
+    building(-52, 168, 78, 24, 17, 'x', clap, 0.55);      // long condominium block
+    building(-84, 146, 22, 30, 17, 'z', clap, 0.55);
+    building(-150, 172, 92, 22, 17, 'x', M.ext, 0.5, false); // the inn
+    building(-236, 150, 22, 70, 17, 'z', M.ext, 0.5, false);
+    box(0.35, 26, 0.35, picket, 112, G + 13, 172);        // flagpole
+    box(4.2, 2.6, 0.08, flat('#b23a48'), 114.3, G + 24.4, 172);
+    tree(-2, 132, 20, 8); tree(40, 118, 18, 7); tree(-70, 112, 22, 9); tree(118, 100, 22, 9);
+  }
 }

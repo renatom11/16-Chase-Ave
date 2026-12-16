@@ -21,7 +21,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.8;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#cfe0ee', 160, 380);
+scene.fog = new THREE.Fog('#cfe0ee', 260, 1300);
 
 // Physical sky. It is the backdrop and, prefiltered, the ambient light and
 // reflections for every surface.
@@ -43,7 +43,7 @@ sky.material.uniforms.sunPosition.value.copy(sunDir);
 }
 scene.add(sky);
 
-const camera = new THREE.PerspectiveCamera(60, 1, 0.15, 600);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.2, 2200);
 camera.rotation.order = 'YXZ';
 
 scene.add(new THREE.HemisphereLight('#e6f1ff', '#8c8a6c', 0.4));
@@ -286,7 +286,7 @@ function collide() {
       if (i === 0) me.x = c.x0 - RADIUS; else if (i === 1) me.x = c.x1 + RADIUS; else if (i === 2) me.z = c.z0 - RADIUS; else me.z = c.z1 + RADIUS;
     }
   }
-  me.x = Math.max(-130, Math.min(130, me.x)); me.z = Math.max(-135, Math.min(84, me.z));
+  me.x = Math.max(-260, Math.min(180, me.x)); me.z = Math.max(-135, Math.min(212, me.z));
 }
 function step(dt) {
   let f = 0, s = 0;
