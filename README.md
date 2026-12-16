@@ -13,7 +13,7 @@ python3 -m http.server 8000
 ```
 
 - **Dollhouse**: orbit the cottage with the roof off.
-- **Walk inside**: drag to look, `W A S D` or arrow keys to move, click the plan to jump to a room.
+- **Walk inside**: click the view to capture the mouse, move it to look, `W A S D` to walk, `Esc` to release. Click the plan to jump to a room.
 - **Photos**: each "Stand here" photo puts you where the listing photo was taken, with the real photo beside the model.
 
 ## How it was made

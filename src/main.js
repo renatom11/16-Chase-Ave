@@ -107,8 +107,9 @@ function setMode(next, keepRoof) {
     camera.fov = 72;
     hint.textContent = coarse
       ? 'Drag to look around. Use the pad to walk. Tap the plan to jump to a room.'
-      : 'Drag to look around. W A S D or arrow keys to walk, Shift to hurry. Click the plan to jump to a room.';
+      : 'Click the view to take the mouse, then move it to look. W A S D to walk, Shift to hurry, Esc to get the mouse back.';
   }
+  if (mode !== 'walk' && document.pointerLockElement) document.exitPointerLock();
   camera.updateProjectionMatrix();
 }
 function setRoof(on) {
@@ -187,7 +188,6 @@ PHOTOS.forEach((p) => {
 // ---------- look and move ----------
 const keys = new Set();
 addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('button, summary')) return;
   if (e.key === 'Escape') { $('shot-close').click(); return; }
   if (mode !== 'walk') return;
   keys.add(e.code);
@@ -195,6 +195,27 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
+
+// Mouse look: clicking the view captures the pointer; Esc releases it.
+let locked = false, wantLock = false;
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === canvas;
+  document.body.classList.toggle('locked', locked);
+  if (!locked) keys.clear();
+});
+document.addEventListener('mousemove', (e) => {
+  if (!locked || mode !== 'walk') return;
+  me.yaw -= e.movementX * 0.0023;
+  me.pitch = Math.max(-1.35, Math.min(1.35, me.pitch - e.movementY * 0.0023));
+});
+canvas.addEventListener('click', () => {
+  if (!wantLock) return;
+  wantLock = false;
+  try {
+    const p = canvas.requestPointerLock();
+    if (p && p.catch) p.catch(() => document.body.classList.add('nolock'));
+  } catch { document.body.classList.add('nolock'); }
+});
 
 let drag = null;
 const ray = new THREE.Raycaster();
@@ -207,7 +228,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (!drag || drag.id !== e.pointerId) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
-  if (mode === 'walk') {
+  if (mode === 'walk' && !locked) {
     me.yaw += dx * 0.0045;
     me.pitch = Math.max(-1.2, Math.min(1.2, me.pitch + dy * 0.0045));
   }
@@ -217,9 +238,12 @@ const endDrag = (e) => {
   canvas.classList.remove('dragging');
   if (drag.moved < 6 && e.type === 'pointerup') {
     const r = canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    // With the mouse captured, the crosshair in the middle of the view does the pointing.
+    const aim = locked ? new THREE.Vector2(0, 0) : new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(aim, camera);
     const hit = ray.intersectObjects(markers.filter((m) => m.visible))[0];
     if (hit) showPhoto(hit.object.userData.photo);
+    else if (mode === 'walk' && !locked && e.pointerType === 'mouse') wantLock = true;
   }
   drag = null;
 };
@@ -376,4 +400,4 @@ renderer.setAnimationLoop(() => {
   drawMap();
 });
 
-window.__tour = { standAt, setMode, setRoof, setDetail, showPhoto, PHOTOS, me };
+window.__tour = { isLocked: () => locked, standAt, setMode, setRoof, setDetail, showPhoto, PHOTOS, me };

@@ -40,7 +40,7 @@ export const WALLS = [
   ['v', 805, 281, 435, 'wood', 'kit', [door(300, 360)]],
   ['v', 805, 435, 564, 'wood', 'kit', [door(503, 553)]],
   ['v', 1044, 197, 435, 'kit', 'bed', [door(315, 375)]],
-  ['v', 1044, 435, 507, 'kit', 'bed', []],
+  ['v', 1044, 435, 507, 'kit', 'bed', [door(445, 502, { w: 2.5 })]],
   ['v', 1044, 507, 564, 'kit', 'ext', []],
   ['v', 1284, 197, 507, 'bed', 'ext', [win(390, { ext: 'pos', shutters: true, curtain: 'linen' })]],
 ];
@@ -95,7 +95,7 @@ export const PHOTOS = [
   { n: 4, id: '15e2dddeeba8f17cc34c8e060611be2f', title: 'Living room, toward the fireplace', at: [515, 305], look: [790, 500] },
   { n: 10, id: '87254de38fd86995d3400d41cfc171c9', title: 'Kitchen', at: [1020, 225], look: [830, 420] },
   { n: 11, id: '1b1d9de1c8f42164eb39e2a65e6a5060', title: 'Kitchen table, primary bedroom beyond', at: [830, 345], look: [1044, 300] },
-  { n: 8, id: '9bb529cf11b1e1332aa986a8a4ddd352', title: 'Bath', at: [835, 530], look: [1030, 520] },
+  { n: 8, id: '9bb529cf11b1e1332aa986a8a4ddd352', title: 'Bath, from the primary bedroom door', at: [1028, 474], look: [860, 548] },
   { n: 9, id: 'ed6dc75994a7b4a1425a83f29dc85825', title: 'Primary bedroom', at: [1065, 480], look: [1270, 300] },
   { n: 5, id: 'cb4b8d6823e07b520228b5a9f3f0892b', title: 'West bedroom', at: [470, 300], look: [290, 480] },
   { n: 6, id: 'db8673e7dbc689bdc0b601dcc0b848f1', title: 'West bedroom, living room beyond', at: [280, 485], look: [470, 290] },

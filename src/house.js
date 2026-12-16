@@ -324,6 +324,7 @@ export function buildHouse(scene, M) {
   // bath
   slab([858, 935, 437, 500], 0, 6.6, M.shower).castShadow = false;
   slab([858, 935, 437, 500], 6.6, 6.75, M.trim);
+  slab([927, 935, 437, 508], 0, H, M.boards); // beadboard partition between shower and toilet
   solid([858, 935, 437, 500]);
   slab([808, 856, 461, 500], 0, H, M.boards);
   solid([808, 856, 461, 500]);
@@ -364,7 +365,8 @@ export function buildHouse(scene, M) {
   bed(fx(448) + T / 2 + 3.4, fz(45), Math.PI / 2, 3.2, M.quilt(50, 14));
   bed(fx(448) + T / 2 + 3.4, fz(155), Math.PI / 2, 3.2, M.quilt(50, 14));
   nightstand(fx(448) + T / 2 + 0.9, fz(100));
-  box(1.6, 4.2, 1.4, M.white, fx(448) + T / 2 + 0.9, 2.1, fz(232));
+  box(1.6, 4.2, 1.4, M.white, fx(448) + T / 2 + 0.9, 2.1, fz(215));
+  for (const r of [[450, 497, 247, 279], [557, 603, 247, 279]]) { slab(r, 0, H, M.boards); solid(r); } // two small closets
   picture(fx(448) + T / 2 + 0.05, 5.6, fz(100), Math.PI / 2, 1.6, 1.1, 200);
   picture(fx(565), 5.0, fz(-22) + T / 2 + 0.05, 0, 2.4, 1.6, 190);
   ceilingLight(565, 120, true);

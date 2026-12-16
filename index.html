@@ -71,6 +71,14 @@ figure { margin: 0; }
 #strip img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
 #strip .tag { position: absolute; left: 4px; bottom: 4px; background: var(--panel); border-radius: 4px; padding: 0 5px; font-size: 11px; }
 
+#cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(14, 33, 53, 0.6); display: none; pointer-events: none; }
+body.locked #cross { display: block; }
+#lockhint { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); padding: 6px 14px; display: none; pointer-events: none; white-space: nowrap; font-weight: 500; }
+body.walk:not(.touch) #lockhint { display: block; }
+#lockhint .on, body.locked #lockhint .off { display: none; }
+body.locked #lockhint .on { display: inline; }
+body.nolock #lockhint { display: none; }
+body.locked #view { cursor: none; }
 #stick { position: fixed; left: 24px; bottom: 132px; width: 104px; height: 104px; border-radius: 50%; display: none; touch-action: none; }
 #stick i { position: absolute; left: 32px; top: 32px; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); }
 body.touch.walk #stick { display: block; }
@@ -80,6 +88,7 @@ body.touch.walk #stick { display: block; }
   #card h1 { font-size: 17px; }
   .facts, details, #hint { display: none; }
   #side { width: 120px; }
+  #lockhint { display: none !important; }
   #room { font-size: 12px; }
   #strip button { width: 84px; }
 }
@@ -126,6 +135,8 @@ body.touch.walk #stick { display: block; }
   </figure>
 </aside>
 
+<div id="cross" aria-hidden="true"></div>
+<p id="lockhint" class="panel"><span class="off">Click the view to look around</span><span class="on">W A S D to walk · Esc to release the mouse</span></p>
 <div id="stick" class="panel" aria-hidden="true"><i></i></div>
 <nav id="strip" class="panel" aria-label="Listing photos"></nav>
 
