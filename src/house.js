@@ -58,6 +58,14 @@ export function buildHouse(scene, M) {
     parent.add(mesh);
     return mesh;
   }
+  // Turned shape from a profile of [radius, height] points.
+  function lathe(profile, m, x, z, parent = house, seg = 36) {
+    const mesh = new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), seg), m);
+    mesh.position.set(x, 0, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
   function group(x, z, rot = 0, parent = house) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -93,7 +101,7 @@ export function buildHouse(scene, M) {
   slab([682, 838, 190, 281], GROUND, -0.12, M.stone);
 
   // ---------- walls ----------
-  function opening(axis, c, o) {
+  function opening(axis, c, o, neg, pos) {
     const g = new THREE.Group();
     if (axis === 'h') g.position.set(o.c, 0, c);
     else { g.position.set(c, 0, o.c); g.rotation.y = Math.PI / 2; }
@@ -101,10 +109,14 @@ export function buildHouse(scene, M) {
     // Local frame: x runs along the wall, +z is the south/east face.
     const out = o.ext === 'pos' ? 1 : o.ext === 'neg' ? -1 : 0;
     const d = T + 0.12, hh = o.head - o.sill, cy = (o.head + o.sill) / 2;
-    const casing = o.kind === 'door' && !o.ext ? M.midWood : M.trim;
-    box(0.28, hh + 0.28, d, casing, -o.w / 2, cy, 0, g);
-    box(0.28, hh + 0.28, d, casing, o.w / 2, cy, 0, g);
-    box(o.w + 0.28, 0.28, d, casing, 0, o.head, 0, g);
+    // Trim follows the room it faces: stained in the living room, white elsewhere.
+    const stained = (name) => o.kind === 'door' && (name === 'liv' || name === 'wood');
+    for (const [name, zc] of [[neg, -d / 4], [pos, d / 4]]) {
+      const casing = stained(name) ? M.midWood : M.trim;
+      box(0.3, hh + 0.3, d / 2, casing, -o.w / 2, cy, zc, g);
+      box(0.3, hh + 0.3, d / 2, casing, o.w / 2, cy, zc, g);
+      box(o.w + 0.3, 0.3, d / 2, casing, 0, o.head, zc, g);
+    }
     if (o.kind === 'win') {
       box(o.w + 0.5, 0.14, d + 0.25, M.trim, 0, o.sill, 0, g);
       const glass = box(o.w, hh, 0.03, M.glass, 0, cy, 0, g);
@@ -155,7 +167,7 @@ export function buildHouse(scene, M) {
       piece(cur, u0, 0, H, true);
       piece(u0, u1, o.head, H, false);
       piece(u0, u1, 0, o.sill, true);
-      opening(axis, c, o);
+      opening(axis, c, o, neg, pos);
       cur = u1;
     }
     piece(cur, b, 0, H, true);
@@ -235,31 +247,52 @@ export function buildHouse(scene, M) {
   function bed(x, z, rot, w, quilt) {
     // Headboard at local -z.
     const g = group(x, z, rot), L = 6.4;
-    box(w, 0.9, L, M.midWood, 0, 0.75, 0, g);
-    rbox(w + 0.12, 0.85, L - 0.05, quilt, 0, 1.6, 0.02, g, 0.22);
-    box(w, 3.6, 0.22, M.midWood, 0, 1.8, -L / 2 - 0.1, g);
-    box(w, 2.0, 0.2, M.midWood, 0, 1.0, L / 2 + 0.1, g);
+    for (const k of [-1, 1]) box(0.12, 0.55, L, M.polished, k * (w / 2 + 0.02), 0.95, 0, g);
+    rbox(w - 0.05, 0.6, L - 0.1, M.linen, 0, 1.0, 0, g, 0.12);
+    rbox(w + 0.1, 0.8, L - 0.05, quilt, 0, 1.62, 0.02, g, 0.24);
+    rbox(w + 0.12, 0.82, 0.9, M.linen, 0, 1.62, -L / 2 + 1.85, g, 0.24); // turned-down sheet
+    for (const [zz, ph, panel] of [[-L / 2 - 0.1, 3.9, 2.0], [L / 2 + 0.1, 2.5, 1.1]]) {
+      for (const k of [-1, 1]) {
+        cyl(0.13, 0.13, ph, M.polished, k * (w / 2), ph / 2, zz, g, 14);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 10), M.polished);
+        ball.position.set(k * (w / 2), ph + 0.12, zz); ball.castShadow = true; g.add(ball);
+      }
+      rbox(w - 0.2, panel, 0.14, M.polished, 0, ph - 0.35 - panel / 2, zz, g, 0.06);
+    }
     const pillows = w > 4 ? [-1, 1] : [0];
     for (const k of pillows) rbox(w > 4 ? w / 2 - 0.3 : w - 0.7, 0.5, 1.3, M.linen, (k * w) / 4, 2.22, -L / 2 + 0.9, g, 0.22).rotation.x = -0.12;
   }
   function nightstand(x, z, lamp = true) {
     const g = group(x, z);
-    box(1.4, 2.1, 1.3, M.darkWood, 0, 1.05, 0, g);
-    if (lamp) { cyl(0.18, 0.3, 0.9, M.midWood, 0, 2.55, 0, g, 12); cyl(0.35, 0.55, 0.7, M.lampshade, 0, 3.3, 0, g, 16).castShadow = false; }
+    rbox(1.4, 1.85, 1.3, M.polished, 0, 1.17, 0, g, 0.05);
+    for (const k of [-1, 1]) for (const j of [-1, 1]) cyl(0.06, 0.045, 0.3, M.polished, k * 0.58, 0.15, j * 0.53, g, 8);
+    for (const y of [1.0, 1.7]) { box(1.2, 0.02, 0.02, M.black, 0, y - 0.32, 0.66, g); cyl(0.045, 0.045, 0.06, M.metal, 0, y, 0.68, g, 10).rotation.x = Math.PI / 2; }
+    if (lamp) {
+      lathe([[0, 2.1], [0.3, 2.1], [0.32, 2.17], [0.12, 2.3], [0.24, 2.6], [0.22, 2.78], [0.07, 2.95], [0.05, 3.2], [0, 3.2]], M.ceramic, 0, 0, g, 24);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.58, 0.72, 24, 1, true), M.lampshade);
+      shade.position.set(0, 3.45, 0); g.add(shade);
+    }
   }
   function chair(x, z, rot, m, parent = house) {
     const g = group(x, z, rot, parent);
-    box(1.45, 0.14, 1.45, m, 0, 1.45, 0, g);
-    box(1.45, 1.5, 0.14, m, 0, 2.3, -0.66, g);
-    for (const k of [-1, 1]) for (const j of [-1, 1]) box(0.13, 1.45, 0.13, m, k * 0.62, 0.72, j * 0.62, g);
+    rbox(1.45, 0.16, 1.4, m, 0, 1.47, 0, g, 0.07);
+    for (const k of [-1, 1]) for (const j of [-1, 1]) {
+      const leg = cyl(0.055, 0.04, 1.45, m, k * 0.6, 0.72, j * 0.56, g, 10);
+      leg.rotation.set(j * 0.09, 0, -k * 0.09);
+    }
+    const back = new THREE.Group(); back.position.set(0, 1.5, -0.6); back.rotation.x = -0.14; g.add(back);
+    for (let i = -2; i <= 2; i++) cyl(0.03, 0.03, 1.45, m, i * 0.27, 0.72, 0, back, 8);
+    for (const k of [-1, 1]) cyl(0.045, 0.045, 1.6, m, k * 0.68, 0.8, 0, back, 10);
+    rbox(1.55, 0.3, 0.1, m, 0, 1.6, 0, back, 0.045);
     return g;
   }
   function picture(x, y, z, rotY, w, h, hue) {
     const g = new THREE.Group();
     g.position.set(x, y, z); g.rotation.y = rotY;
     house.add(g);
-    box(w + 0.25, h + 0.25, 0.08, M.trim, 0, 0, 0, g);
-    box(w, h, 0.1, M.art(hue), 0, 0, 0, g);
+    box(w + 0.28, h + 0.28, 0.1, M.polished, 0, 0, 0, g);
+    box(w + 0.12, h + 0.12, 0.12, M.linen, 0, 0, 0, g);
+    box(w - 0.25, h - 0.25, 0.13, M.art(hue), 0, 0, 0, g);
   }
   function ceilingLight(px, py, fan) {
     const x = fx(px), z = fz(py);
@@ -271,8 +304,8 @@ export function buildHouse(scene, M) {
   }
 
   // living room
-  sofa(fx(498) + 1.7, fz(432), Math.PI / 2, 7);
-  sofa(fx(612), fz(560) - 1.7, Math.PI, 5);
+  sofa(fx(498) + 1.7, fz(425), Math.PI / 2, 6.4);
+  sofa(fx(642), fz(560) - 1.7, Math.PI, 5);
   {
     const g = group(fx(735), fz(455), -Math.PI / 2 - 0.5);
     rbox(2.5, 1.0, 2.4, M.leather, 0, 0.75, 0, g, 0.25);
@@ -280,9 +313,12 @@ export function buildHouse(scene, M) {
     for (const k of [-1, 1]) rbox(0.5, 1.1, 2.4, M.leather, k * 1.0, 1.5, 0, g, 0.24);
     rbox(1.4, 0.9, 0.4, M.linen, 0, 1.75, -0.45, g, 0.18).rotation.x = -0.25;
   }
-  cyl(1.7, 1.7, 0.12, M.darkWood, fx(640), 1.5, fz(440), house, 28);
-  cyl(1.55, 1.55, 0.03, M.glass, fx(640), 1.58, fz(440), house, 28).castShadow = false;
-  for (const a of [0.8, 2.4, 3.9, 5.5]) cyl(0.09, 0.07, 1.45, M.darkWood, fx(640) + Math.cos(a) * 1.2, 0.72, fz(440) + Math.sin(a) * 1.2, house, 8);
+  {
+    const tx = fx(655), tz = fz(425);
+    lathe([[0, 1.4], [1.55, 1.4], [1.68, 1.44], [1.72, 1.5], [1.68, 1.56], [1.55, 1.6], [0, 1.6]], M.polished, tx, tz);
+    lathe([[0, 0.5], [1.15, 0.5], [1.2, 0.54], [1.15, 0.58], [0, 0.58]], M.polished, tx, tz);
+    for (const a of [0.8, 2.4, 3.9, 5.5]) lathe([[0, 0], [0.07, 0], [0.09, 0.3], [0.06, 0.5], [0.11, 0.75], [0.07, 1.0], [0.1, 1.25], [0.08, 1.4], [0, 1.4]], M.polished, tx + Math.cos(a) * 1.25, tz + Math.sin(a) * 1.25, house, 12);
+  }
   {
     const g = group(fx(498) + 1.05, fz(560) - 1.05, Math.PI / 4); // corner cabinet
     box(2.4, 6.9, 1.1, M.midWood, 0, 3.45, 0, g);
@@ -290,7 +326,7 @@ export function buildHouse(scene, M) {
   }
   box(2.6, 2.4, 1.2, flatRed(), fx(545), 1.2, fz(281) + 0.85);
   box(2.4, 1.4, 0.12, M.black, fx(545), 4.6, fz(281) + 0.3);
-  picture(fx(494) + T / 2 + 0.05, 4.7, fz(432), Math.PI / 2, 3.2, 2.0, 200);
+  picture(fx(494) + T / 2 + 0.05, 4.9, fz(425), Math.PI / 2, 3.0, 2.0, 200);
   picture(fx(690), 4.6, fz(564) - T / 2 - 0.05, Math.PI, 1.6, 1.1, 30);
   ceilingLight(650, 422, false);
 
@@ -312,11 +348,19 @@ export function buildHouse(scene, M) {
     solid([838, 890, 197, 281]);
   }
   {
-    const cx = fx(985), cz = fz(262);
-    cyl(1.75, 1.75, 0.12, M.darkWood, cx, 2.5, cz, house, 28);
-    cyl(0.22, 0.5, 2.45, M.darkWood, cx, 1.22, cz, house, 12);
-    cyl(0.3, 0.22, 0.6, M.linen, cx, 2.86, cz, house, 12);
-    for (const a of [0.4, 2.0, 3.6, 5.2]) chair(cx + Math.cos(a) * 2.1, cz + Math.sin(a) * 2.1, Math.atan2(-Math.cos(a), -Math.sin(a)), M.midWood);
+    const cx = fx(965), cz = fz(258);
+    lathe([[0, 2.36], [1.6, 2.36], [1.73, 2.4], [1.77, 2.47], [1.73, 2.54], [1.6, 2.58], [0, 2.58]], M.polished, cx, cz);
+    lathe([[0.2, 2.36], [0.22, 2.1], [0.36, 1.8], [0.2, 1.45], [0.3, 1.1], [0.42, 0.75], [0.26, 0.55], [0.3, 0.42], [0, 0.42]], M.polished, cx, cz, house, 20);
+    for (let i = 0; i < 4; i++) {
+      const foot = new THREE.Group(); foot.position.set(cx, 0, cz); foot.rotation.y = i * Math.PI / 2 + 0.6; house.add(foot);
+      rbox(1.3, 0.2, 0.24, M.polished, 0.75, 0.33, 0, foot, 0.08).rotation.z = -0.32;
+    }
+    // striped pitcher on the table, as in the kitchen photo
+    lathe([[0, 2.59], [0.27, 2.59], [0.36, 2.78], [0.37, 3.0], [0.3, 3.22], [0.24, 3.36], [0.3, 3.5], [0.27, 3.5], [0.21, 3.36], [0, 3.34]], M.ceramic, cx, cz, house, 28);
+    for (const y of [2.84, 2.96]) cyl(0.378, 0.378, 0.05, M.blueTop, cx, y, cz, house, 28).castShadow = false;
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 8, 18, Math.PI), M.ceramic);
+    handle.position.set(cx + 0.33, 3.05, cz); handle.rotation.z = -Math.PI / 2; house.add(handle);
+    for (const a of [0.9, 2.4, 3.9, 5.6]) chair(cx + Math.cos(a) * 2.35, cz + Math.sin(a) * 2.35, Math.atan2(-Math.cos(a), -Math.sin(a)), M.polished);
   }
   picture(fx(1044) - T / 2 - 0.05, 5.0, fz(255), -Math.PI / 2, 2.4, 0.9, 210);
   ceilingLight(925, 315, false);

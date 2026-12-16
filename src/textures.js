@@ -58,7 +58,7 @@ function planks(base, vary, seed, rows = 16, grain = 900) {
       }
       if (r() > 0.6) {
         g.fillStyle = 'rgba(80,40,10,0.5)';
-        g.beginPath(); g.ellipse(r() * w, i * ph + ph / 2, 5, 3, 0, 0, 7); g.fill();
+        g.globalAlpha = 0.45; g.beginPath(); g.ellipse(r() * w, i * ph + ph / 2, 3, 2, 0, 0, 7); g.fill(); g.globalAlpha = 1;
       }
     }
   });
@@ -194,6 +194,8 @@ export function makeMaterials() {
   M.midWood = flat('#94592a', { roughness: 0.5 });
   M.leather = flat('#23262b', { roughness: 0.32 });
   M.black = flat('#15161a', { roughness: 0.6 });
+  M.polished = flat('#6b3a1d', { roughness: 0.24, side: THREE.DoubleSide });
+  M.ceramic = flat('#f4f2ec', { roughness: 0.18, side: THREE.DoubleSide });
   M.slate = flat('#3b3f45', { roughness: 0.7 });
   M.linen = flat('#f6f4ee', { roughness: 1 });
   M.blueTop = flat('#3d5f86', { roughness: 0.5 });
@@ -221,18 +223,35 @@ export function makeMaterials() {
   });
   M.sign.map.wrapS = M.sign.map.wrapT = THREE.ClampToEdgeWrapping;
 
-  M.art = (hue) => new THREE.MeshStandardMaterial({
-    map: tex(128, 96, (g, w, h) => {
-      const r = rng(hue);
-      const sky = g.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, `hsl(${hue},45%,80%)`); sky.addColorStop(0.55, `hsl(${hue},40%,90%)`);
-      sky.addColorStop(0.56, `hsl(${hue + 10},45%,55%)`); sky.addColorStop(0.8, `hsl(${hue + 10},40%,65%)`);
-      sky.addColorStop(0.81, '#e2d3ad'); sky.addColorStop(1, '#d4c193');
-      g.fillStyle = sky; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(60 + r() * 20, 50); g.lineTo(72 + r() * 20, 22); g.lineTo(84 + r() * 20, 50); g.fill();
+  const artCache = {};
+  M.art = (hue) => artCache[hue] || (artCache[hue] = new THREE.MeshStandardMaterial({
+    map: tex(768, 512, (g, w, h) => {
+      const r = rng(hue), horizon = h * (0.5 + r() * 0.12);
+      const sky = g.createLinearGradient(0, 0, 0, horizon);
+      sky.addColorStop(0, `hsl(${hue},48%,70%)`); sky.addColorStop(1, `hsl(${hue + 15},55%,90%)`);
+      g.fillStyle = sky; g.fillRect(0, 0, w, horizon);
+      for (let i = 0; i < 9; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.3})`;
+        g.beginPath(); g.ellipse(r() * w, r() * horizon * 0.7, 50 + r() * 90, 9 + r() * 14, 0, 0, 7); g.fill();
+      }
+      const sea = g.createLinearGradient(0, horizon, 0, h * 0.8);
+      sea.addColorStop(0, `hsl(${hue + 8},50%,42%)`); sea.addColorStop(1, `hsl(${hue - 8},45%,62%)`);
+      g.fillStyle = sea; g.fillRect(0, horizon, w, h * 0.8 - horizon);
+      for (let i = 0; i < 160; i++) {
+        const y = horizon + r() * (h * 0.8 - horizon);
+        g.fillStyle = `rgba(255,255,255,${0.1 + r() * 0.3})`; g.fillRect(r() * w, y, 10 + r() * 50, 1.5);
+      }
+      const sand = g.createLinearGradient(0, h * 0.78, 0, h);
+      sand.addColorStop(0, '#ead9b0'); sand.addColorStop(1, '#cdb786');
+      g.fillStyle = sand; g.beginPath(); g.moveTo(0, h * 0.8); g.bezierCurveTo(w * 0.3, h * 0.74, w * 0.6, h * 0.86, w, h * 0.79); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+      for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(120,95,50,${r() * 0.18})`; g.fillRect(r() * w, h * 0.82 + r() * h * 0.18, 2, 1.5); }
+      const bx = w * (0.3 + r() * 0.4), by = horizon + 26;
+      g.fillStyle = '#fdfdfb'; g.beginPath(); g.moveTo(bx, by - 8); g.lineTo(bx, by - 92); g.lineTo(bx + 46, by - 8); g.fill();
+      g.beginPath(); g.moveTo(bx - 5, by - 12); g.lineTo(bx - 5, by - 74); g.lineTo(bx - 34, by - 12); g.fill();
+      g.fillStyle = '#7a2a25'; g.beginPath(); g.moveTo(bx - 40, by - 6); g.lineTo(bx + 52, by - 6); g.lineTo(bx + 40, by + 6); g.lineTo(bx - 30, by + 6); g.fill();
     }),
-    roughness: 0.8,
-  });
+    roughness: 0.6,
+  }));
   return M;
 }
 

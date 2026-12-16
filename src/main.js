@@ -126,8 +126,9 @@ $('btn-roof').onclick = () => setRoof(!roof.visible);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
 const ao = new GTAOPass(scene, camera, 1, 1);
-ao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.2, thickness: 1.2, scale: 1.5, samples: 16, screenSpaceRadius: false });
-ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+ao.updateGtaoMaterial({ radius: 1.5, distanceExponent: 1.6, thickness: 1, scale: 1.1, samples: 24, screenSpaceRadius: false });
+ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 14, rings: 3, samples: 16 });
+ao.blendIntensity = 0.8;
 // Keep glass, the sky and the photo markers out of the occlusion pass.
 ao.overrideVisibility = function () {
   const cache = this._visibilityCache;
