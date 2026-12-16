@@ -30,8 +30,11 @@ function speckle(g, w, h, n, r, alpha = 0.06, size = 2) {
 }
 
 // tile = [feet per repeat in u, feet per repeat in v]
-function mat(texture, tile, opts = {}) {
+// `bump` reuses the colour canvas as a height map: grooves and joints are
+// drawn dark, so they read as recessed.
+function mat(texture, tile, { bump = 0, ...opts } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0, ...opts });
+  if (bump) { m.bumpMap = texture; m.bumpScale = bump; }
   m.userData.tile = tile;
   return m;
 }
@@ -113,20 +116,20 @@ function shingles(seed, rows, hue, sat, light, vary, moss = 0) {
 
 export function makeMaterials() {
   const M = {};
-  M.pine = mat(planks([30, 72, 52], 9, 11), [8, 8], { roughness: 0.55 });
-  M.kitFloor = mat(planks([40, 14, 80], 6, 12, 12, 300), [6, 6], { roughness: 0.6 });
-  M.bathFloor = mat(planks([28, 18, 46], 8, 13, 12, 500), [6, 6], { roughness: 0.6 });
-  M.deck = mat(planks([35, 10, 74], 5, 14, 10, 300), [5, 5]);
+  M.pine = mat(planks([30, 66, 50], 9, 11), [8, 8], { roughness: 0.36, bump: 0.6 });
+  M.kitFloor = mat(planks([40, 14, 80], 6, 12, 12, 300), [6, 6], { roughness: 0.42, bump: 0.5 });
+  M.bathFloor = mat(planks([28, 18, 46], 8, 13, 12, 500), [6, 6], { roughness: 0.42, bump: 0.5 });
+  M.deck = mat(planks([35, 10, 74], 5, 14, 10, 300), [5, 5], { bump: 1.2 });
 
-  M.wood = mat(wallFinish(21, { upper: '#a3682f', boards: 5, boardLine: 'rgba(40,15,0,0.35)', crown: '#8a5424', base: '#8a5424' }), [4, 7.6], { roughness: 0.6 });
-  M.liv = mat(wallFinish(22, { upper: '#efe8d8', lower: '#a3682f', lowerFrac: 0.36, rail: '#8a5424', boards: 5, boardLine: 'rgba(40,15,0,0.3)', crown: '#8a5424', base: '#8a5424' }), [4, 7.6]);
-  M.bed = mat(wallFinish(23, { upper: '#d9cfba', weave: true }), [4, 7.6]);
-  M.kit = mat(wallFinish(24, { upper: '#c9d8e6', lower: '#f6f5f1', lowerFrac: 0.42, rail: '#ffffff', boards: 8 }), [2.4, 7.6]);
-  M.boards = mat(wallFinish(25, { upper: '#f1efe9', boards: 4, boardLine: 'rgba(0,0,0,0.16)' }), [2.6, 7.6]);
+  M.wood = mat(wallFinish(21, { upper: '#a3682f', boards: 5, boardLine: 'rgba(40,15,0,0.35)', crown: '#8a5424', base: '#8a5424' }), [4, 7.6], { roughness: 0.5, bump: 1 });
+  M.liv = mat(wallFinish(22, { upper: '#efe8d8', lower: '#a3682f', lowerFrac: 0.36, rail: '#8a5424', boards: 5, boardLine: 'rgba(40,15,0,0.3)', crown: '#8a5424', base: '#8a5424' }), [4, 7.6], { bump: 0.7 });
+  M.bed = mat(wallFinish(23, { upper: '#d9cfba', weave: true }), [4, 7.6], { bump: 0.5 });
+  M.kit = mat(wallFinish(24, { upper: '#c9d8e6', lower: '#f6f5f1', lowerFrac: 0.42, rail: '#ffffff', boards: 8 }), [2.4, 7.6], { bump: 0.7 });
+  M.boards = mat(wallFinish(25, { upper: '#f1efe9', boards: 4, boardLine: 'rgba(0,0,0,0.16)' }), [2.6, 7.6], { bump: 0.9 });
 
-  M.ext = mat(shingles(31, 12, 32, 12, 58, 12), [5, 5]);
-  M.roof = mat(shingles(32, 10, 70, 7, 50, 9, 60), [6, 6], { side: THREE.DoubleSide });
-  M.extGable = mat(M.ext.map, [5, 5], { side: THREE.DoubleSide });
+  M.ext = mat(shingles(31, 12, 32, 12, 58, 12), [5, 5], { bump: 3 });
+  M.roof = mat(shingles(32, 10, 70, 7, 50, 9, 60), [6, 6], { side: THREE.DoubleSide, bump: 3 });
+  M.extGable = mat(M.ext.map, [5, 5], { side: THREE.DoubleSide, bump: 3 });
 
   M.grass = mat(tex(512, 512, (g, w, h) => {
     const r = rng(41);
@@ -136,7 +139,7 @@ export function makeMaterials() {
       g.fillStyle = `hsla(${85 + r() * 30},${45 + r() * 25}%,${28 + r() * 28}%,0.5)`;
       g.fillRect(r() * w, r() * h, 1.5, 2 + r() * 4);
     }
-  }), [24, 24], { roughness: 1 });
+  }), [24, 24], { roughness: 1, bump: 2 });
 
   M.stone = mat(tex(512, 512, (g, w, h) => {
     const r = rng(42);
@@ -153,7 +156,7 @@ export function makeMaterials() {
       g.strokeStyle = 'rgba(40,40,35,0.6)'; g.lineWidth = 3; g.stroke();
     }
     speckle(g, w, h, 6000, r, 0.06);
-  }), [9, 9]);
+  }), [9, 9], { bump: 2.5, roughness: 0.8 });
 
   M.brick = mat(tex(256, 256, (g, w, h) => {
     const r = rng(43);
@@ -163,7 +166,7 @@ export function makeMaterials() {
       g.fillRect(c * 64 + (row % 2 ? 32 : 0) + 2, row * 32 + 2, 60, 28);
     }
     speckle(g, w, h, 1500, r, 0.07);
-  }), [2.6, 2.6]);
+  }), [2.6, 2.6], { bump: 2.5 });
 
   M.plaid = mat(tex(128, 128, (g, w, h) => {
     g.fillStyle = '#c0564e'; g.fillRect(0, 0, w, h);
@@ -171,7 +174,7 @@ export function makeMaterials() {
       g.fillStyle = 'rgba(245,225,200,0.55)'; g.fillRect(i * 32 + 14, 0, 3, h); g.fillRect(0, i * 32 + 14, w, 3);
       g.fillStyle = 'rgba(120,25,25,0.35)'; g.fillRect(i * 32, 0, 8, h); g.fillRect(0, i * 32, w, 8);
     }
-  }), [1.4, 1.4], { roughness: 1 });
+  }), [1.4, 1.4], { roughness: 1, bump: 0.8 });
 
   M.quilt = (hue, sat = 35) => mat(tex(128, 128, (g, w, h) => {
     const r = rng(hue + 5);
@@ -189,21 +192,22 @@ export function makeMaterials() {
   M.door = flat('#5b8fb4', { roughness: 0.6 });
   M.darkWood = flat('#6a3a1c', { roughness: 0.5 });
   M.midWood = flat('#94592a', { roughness: 0.5 });
-  M.leather = flat('#23262b', { roughness: 0.45 });
+  M.leather = flat('#23262b', { roughness: 0.32 });
   M.black = flat('#15161a', { roughness: 0.6 });
   M.slate = flat('#3b3f45', { roughness: 0.7 });
   M.linen = flat('#f6f4ee', { roughness: 1 });
   M.blueTop = flat('#3d5f86', { roughness: 0.5 });
   M.metal = flat('#c9cdd2', { roughness: 0.3, metalness: 0.7 });
-  M.plastic = flat('#f7f7f4', { roughness: 0.5 });
+  M.plastic = flat('#f7f7f4', { roughness: 0.35 });
   M.fence = flat('#e9e2d2', { roughness: 0.85 });
   M.umbrella = flat('#2d4a86', { roughness: 0.9 });
-  M.leaf = flat('#3f7a35', { roughness: 1 });
-  M.bloom = flat('#7d9fd6', { roughness: 1 });
+  M.leaf = flat('#3f7a35', { roughness: 1, flatShading: true });
+  M.pineLeaf = flat('#2c5a33', { roughness: 1, flatShading: true });
+  M.bloom = flat('#7d9fd6', { roughness: 1, flatShading: true });
   M.bark = flat('#5b4633', { roughness: 1 });
   M.lampshade = new THREE.MeshStandardMaterial({ color: '#f3e3b5', emissive: '#f0c060', emissiveIntensity: 0.7, roughness: 1 });
   M.fixture = new THREE.MeshStandardMaterial({ color: '#fff6e0', emissive: '#fff0c8', emissiveIntensity: 0.9 });
-  M.glass = new THREE.MeshStandardMaterial({ color: '#bfe0f2', transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, depthWrite: false });
+  M.glass = new THREE.MeshStandardMaterial({ color: '#d5ecf7', transparent: true, opacity: 0.16, roughness: 0.02, metalness: 0, envMapIntensity: 2.5, depthWrite: false });
   M.shower = new THREE.MeshStandardMaterial({ color: '#e8f4f8', transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
 
   M.sign = new THREE.MeshStandardMaterial({

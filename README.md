@@ -22,6 +22,8 @@ python3 -m http.server 8000
   The plan prints each room's dimensions, which give a scale of 23 pixels per foot.
 - `src/house.js` turns that into geometry and adds roofs, furniture and fixtures.
 - `src/textures.js` draws every surface procedurally on a canvas.
+- Lighting is a physical sky that also lights the scene, a shadow-casting sun, and an ambient occlusion
+  pass (the "High detail" toggle, off by default on touch devices).
 - `src/main.js` handles the camera, walking with wall collisions, the plan and the photo strip.
 
 Ceiling height, roof pitch, finishes, furniture and the photo standpoints are estimated by eye from

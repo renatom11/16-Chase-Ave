@@ -1,5 +1,6 @@
 // Builds the cottage from the traced plan. One scene unit is one foot.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { fx, fz, CEILING as H, WALL_T as T, WALLS, CORNERS, BLOCKS, ROOFS, DECK, PORCH, SHOWER_PEN } from './plan.js';
 
 const GROUND = -0.6;
@@ -21,6 +22,26 @@ export function buildHouse(scene, M) {
         const X = p.getX(i) + x, Y = p.getY(i) + y, Z = p.getZ(i) + z;
         if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, X / tile[0], -Z / tile[1]);
         else if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, Z / tile[0], Y / tile[1]);
+        else uv.setXY(i, X / tile[0], Y / tile[1]);
+      }
+    }
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  // Soft-edged box for upholstery and bedding.
+  function rbox(w, h, d, m, x, y, z, parent, r = 0.18) {
+    const g = new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+    const tile = m.userData.tile;
+    if (tile) {
+      const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
+        const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+        if (ay >= ax && ay >= az) uv.setXY(i, X / tile[0], Z / tile[1]);
+        else if (ax >= az) uv.setXY(i, Z / tile[0], Y / tile[1]);
         else uv.setXY(i, X / tile[0], Y / tile[1]);
       }
     }
@@ -201,22 +222,25 @@ export function buildHouse(scene, M) {
   // ---------- furniture ----------
   function sofa(x, z, rot, len) {
     const g = group(x, z, rot);
-    box(len, 0.9, 2.8, M.plaid, 0, 0.75, 0, g);
-    box(len, 1.5, 0.7, M.plaid, 0, 1.75, -1.05, g);
-    for (const k of [-1, 1]) box(0.6, 1.0, 2.8, M.plaid, k * (len / 2 - 0.3), 1.5, 0, g);
-    const n = Math.round((len - 1.2) / 2.2);
-    for (let i = 0; i < n; i++) box((len - 1.3) / n - 0.08, 0.35, 2.0, M.plaid, -(len - 1.3) / 2 + ((i + 0.5) * (len - 1.3)) / n, 1.35, 0.3, g);
+    rbox(len, 0.9, 2.8, M.plaid, 0, 0.75, 0, g, 0.15);
+    rbox(len, 1.6, 0.8, M.plaid, 0, 1.8, -1.0, g, 0.3).rotation.x = -0.12;
+    for (const k of [-1, 1]) rbox(0.7, 1.1, 2.8, M.plaid, k * (len / 2 - 0.35), 1.5, 0, g, 0.3);
+    const n = Math.round((len - 1.2) / 2.2), cw = (len - 1.45) / n;
+    for (let i = 0; i < n; i++) {
+      rbox(cw - 0.04, 0.5, 2.0, M.plaid, -(len - 1.45) / 2 + (i + 0.5) * cw, 1.4, 0.35, g, 0.2);
+      rbox(cw - 0.1, 1.2, 0.5, M.plaid, -(len - 1.45) / 2 + (i + 0.5) * cw, 2.2, -0.55, g, 0.22).rotation.x = -0.2;
+    }
     for (const k of [-1, 1]) for (const j of [-1, 1]) box(0.2, 0.3, 0.2, M.darkWood, k * (len / 2 - 0.2), 0.15, j * 1.2, g);
   }
   function bed(x, z, rot, w, quilt) {
     // Headboard at local -z.
     const g = group(x, z, rot), L = 6.4;
     box(w, 0.9, L, M.midWood, 0, 0.75, 0, g);
-    box(w - 0.1, 0.75, L - 0.15, quilt, 0, 1.55, 0.02, g);
+    rbox(w + 0.12, 0.85, L - 0.05, quilt, 0, 1.6, 0.02, g, 0.22);
     box(w, 3.6, 0.22, M.midWood, 0, 1.8, -L / 2 - 0.1, g);
     box(w, 2.0, 0.2, M.midWood, 0, 1.0, L / 2 + 0.1, g);
     const pillows = w > 4 ? [-1, 1] : [0];
-    for (const k of pillows) box(w > 4 ? w / 2 - 0.3 : w - 0.7, 0.4, 1.3, M.linen, (k * w) / 4, 2.1, -L / 2 + 0.9, g);
+    for (const k of pillows) rbox(w > 4 ? w / 2 - 0.3 : w - 0.7, 0.5, 1.3, M.linen, (k * w) / 4, 2.22, -L / 2 + 0.9, g, 0.22).rotation.x = -0.12;
   }
   function nightstand(x, z, lamp = true) {
     const g = group(x, z);
@@ -251,10 +275,10 @@ export function buildHouse(scene, M) {
   sofa(fx(612), fz(560) - 1.7, Math.PI, 5);
   {
     const g = group(fx(735), fz(455), -Math.PI / 2 - 0.5);
-    box(2.5, 0.9, 2.4, M.leather, 0, 0.75, 0, g);
-    box(2.5, 1.5, 0.5, M.leather, 0, 1.75, -0.95, g);
-    for (const k of [-1, 1]) box(0.45, 1.0, 2.4, M.leather, k * 1.03, 1.5, 0, g);
-    box(1.5, 0.5, 0.3, M.linen, 0, 1.9, -0.6, g);
+    rbox(2.5, 1.0, 2.4, M.leather, 0, 0.75, 0, g, 0.25);
+    rbox(2.5, 1.7, 0.6, M.leather, 0, 1.8, -0.9, g, 0.28).rotation.x = -0.12;
+    for (const k of [-1, 1]) rbox(0.5, 1.1, 2.4, M.leather, k * 1.0, 1.5, 0, g, 0.24);
+    rbox(1.4, 0.9, 0.4, M.linen, 0, 1.75, -0.45, g, 0.18).rotation.x = -0.25;
   }
   cyl(1.7, 1.7, 0.12, M.darkWood, fx(640), 1.5, fz(440), house, 28);
   cyl(1.55, 1.55, 0.03, M.glass, fx(640), 1.58, fz(440), house, 28).castShadow = false;
@@ -366,20 +390,26 @@ export function buildHouse(scene, M) {
     for (const r of [[x0, x1, y0, y0 + 4], [x0, x1, y1 - 4, y1], [x0, x0 + 4, y0, y1], [x1 - 4, x1, y0, y1]]) { slab(r, -0.12, 6.2, M.fence); solid(r); }
   }
   function bush(px, py, r, bloom) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), bloom ? M.bloom : M.leaf);
-    m.position.set(fx(px), GROUND + r * 0.6, fz(py));
-    m.scale.y = 0.75; m.castShadow = true;
-    scene.add(m);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4, d = i ? r * 0.45 : 0, rr = r * (i ? 0.5 + ((i * 37) % 10) / 40 : 0.75);
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 2), bloom && i % 2 ? M.bloom : M.leaf);
+      m.position.set(fx(px) + Math.cos(a) * d, GROUND + rr * 0.7 + (i % 3) * 0.25, fz(py) + Math.sin(a) * d);
+      m.scale.y = 0.8; m.castShadow = m.receiveShadow = true;
+      scene.add(m);
+    }
   }
   bush(1130, 660, 3.6); bush(1200, 590, 2.2, true); bush(400, 595, 2.2); bush(1355, 420, 2.2, true); bush(1350, 300, 2.0, true);
   bush(175, 300, 2.6); bush(560, 625, 1.8, true);
   function pine(px, py, h) {
     cyl(0.5, 0.8, h, M.bark, fx(px), GROUND + h / 2, fz(py), scene, 8);
     for (let i = 0; i < 4; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(6 - i, 10, 6), M.leaf);
-      m.position.set(fx(px) + (i % 2 ? 2 : -2), GROUND + h - 2 + i * 2.2, fz(py) + (i > 1 ? 2 : -1));
-      m.scale.y = 0.45; m.castShadow = true;
-      scene.add(m);
+      for (let k = 0; k < 3; k++) {
+        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(4.2 - i * 0.6, 1), M.pineLeaf);
+        const a = i * 1.7 + k * 2.1;
+        m.position.set(fx(px) + Math.cos(a) * (3.2 - i * 0.5), GROUND + h - 3 + i * 2.4, fz(py) + Math.sin(a) * (3.2 - i * 0.5));
+        m.scale.y = 0.5; m.castShadow = true;
+        scene.add(m);
+      }
     }
   }
   pine(60, -330, 26); pine(1560, -260, 30); pine(1640, 560, 24);

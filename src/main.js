@@ -1,30 +1,57 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeMaterials, skyTexture, markerTexture } from './textures.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { makeMaterials, markerTexture } from './textures.js';
 import { buildHouse } from './house.js';
 import { fx, fz, PX_PER_FT, ORIGIN, ROOMS, PHOTOS, BLOCKS, DECK, PORCH } from './plan.js';
 
-const canvas = document.getElementById('view');
+const $ = (id) => document.getElementById(id);
+const coarse = window.matchMedia('(pointer: coarse)').matches;
+const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.8;
 
 const scene = new THREE.Scene();
-scene.background = skyTexture();
-scene.fog = new THREE.Fog('#dcecf5', 140, 330);
+scene.fog = new THREE.Fog('#cfe0ee', 160, 380);
+
+// Physical sky. It is the backdrop and, prefiltered, the ambient light and
+// reflections for every surface.
+const sunDir = new THREE.Vector3(-38, 55, 42).normalize();
+const sky = new Sky();
+sky.scale.setScalar(4000);
+Object.assign(sky.material.uniforms.turbidity, { value: 1.6 });
+Object.assign(sky.material.uniforms.rayleigh, { value: 2.4 });
+Object.assign(sky.material.uniforms.mieCoefficient, { value: 0.002 });
+Object.assign(sky.material.uniforms.mieDirectionalG, { value: 0.82 });
+sky.material.uniforms.sunPosition.value.copy(sunDir);
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(sky);
+  scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+  scene.environmentIntensity = 0.3;
+  pmrem.dispose();
+}
+scene.add(sky);
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.15, 600);
 camera.rotation.order = 'YXZ';
 
-scene.add(new THREE.HemisphereLight('#e6f1ff', '#8c8a6c', 1.15));
-const sun = new THREE.DirectionalLight('#fff0d2', 2.4);
-sun.position.set(-38, 55, 42);
+scene.add(new THREE.HemisphereLight('#e6f1ff', '#8c8a6c', 0.4));
+const sun = new THREE.DirectionalLight('#fff0d2', 4.4);
+sun.position.copy(sunDir).multiplyScalar(80).add(new THREE.Vector3(6, 0, -8));
 sun.target.position.set(6, 0, -8);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096);
+sun.shadow.radius = 2.5;
 Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 180 });
 sun.shadow.bias = -0.0006;
 sun.shadow.normalBias = 0.06;
@@ -59,9 +86,7 @@ const me = { x: fx(600), z: fz(330), yaw: Math.PI, pitch: 0, base: 0 };
 let mode = 'doll';
 const EYE = 5.35, RADIUS = 0.55;
 
-const $ = (id) => document.getElementById(id);
 const hint = $('hint');
-const coarse = window.matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', coarse);
 
 function setMode(next, keepRoof) {
@@ -93,6 +118,30 @@ function setRoof(on) {
 $('btn-walk').onclick = () => setMode('walk');
 $('btn-doll').onclick = () => setMode('doll');
 $('btn-roof').onclick = () => setRoof(!roof.visible);
+
+// ---------- high detail: ambient occlusion pass ----------
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const ao = new GTAOPass(scene, camera, 1, 1);
+ao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.2, thickness: 1.2, scale: 1.5, samples: 16, screenSpaceRadius: false });
+ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+// Keep glass, the sky and the photo markers out of the occlusion pass.
+ao.overrideVisibility = function () {
+  const cache = this._visibilityCache;
+  this.scene.traverse((o) => {
+    cache.set(o, o.visible);
+    if (o.isPoints || o.isLine || o.isSprite || o === sky || (o.material && o.material.transparent)) o.visible = false;
+  });
+};
+composer.addPass(ao);
+composer.addPass(new OutputPass());
+let detail = !coarse;
+function setDetail(on) {
+  detail = on;
+  $('btn-detail').setAttribute('aria-pressed', on);
+}
+$('btn-detail').onclick = () => setDetail(!detail);
+setDetail(detail);
 
 function standAt(px, py, lookPx) {
   me.x = fx(px); me.z = fz(py);
@@ -303,6 +352,8 @@ map.addEventListener('click', (e) => {
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   sizeMap();
@@ -321,8 +372,8 @@ renderer.setAnimationLoop(() => {
     orbit.update();
     for (const m of markers) m.visible = true;
   }
-  renderer.render(scene, camera);
+  if (detail) composer.render(); else renderer.render(scene, camera);
   drawMap();
 });
 
-window.__tour = { standAt, setMode, setRoof, showPhoto, PHOTOS, me };
+window.__tour = { standAt, setMode, setRoof, setDetail, showPhoto, PHOTOS, me };
