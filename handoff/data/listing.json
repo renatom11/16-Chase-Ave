@@ -1,0 +1,30 @@
+{
+ "address": "16 Chase Ave #16, Dennis Port, MA 02638",
+ "name": "Sea Song",
+ "sold_price_usd": 612000,
+ "floor_plan_area_sqft": 765,
+ "homeType": "CONDO",
+ "bedrooms": 3,
+ "bathrooms": 1,
+ "yearBuilt": 1930,
+ "livingArea": 748,
+ "latitude": 41.6557,
+ "longitude": -70.12383,
+ "description": "Own your own piece of Cape Cod in the heart of Dennis Port! This charming seasonal, freestanding cottage offers the quintessential Cape experience, just minutes from a beautiful sandy association beach on Nantucket Sound. Filled with coastal character, the cottage features warm wood floors, a cozy living room with fireplace, an eat-in kitchen, and three comfortable bedrooms\u2014plenty of room for family and guests after a day at the beach. Outside, enjoy a spacious lawn plus a patio and deck for summer dining, morning coffee, or relaxing in the salt air. Enjoy an outdoor shower while washing off the beach sand. Ideally situated close to the beach and all that Dennis Port has to offer, including restaurants, shops, ice cream, and quintessential Cape Cod attractions. Whether you're looking for your own summer escape or an investment opportunity, this classic cottage is ready for its next chapter. Rentals operated through Dennis Seashores. Cape Cod summers start here!",
+ "details": {
+  "bathrooms": 1,
+  "bathroomsFull": 1,
+  "bedrooms": 3,
+  "homeType": "Condo",
+  "hoaFeeTotal": "$1,996 quarterly",
+  "pricePerSquareFoot": 818,
+  "yearBuilt": 1930,
+  "propertySubType": [
+   "Condominium"
+  ],
+  "parkingCapacity": 2,
+  "parkingFeatures": [
+   "Assigned"
+  ]
+ }
+}

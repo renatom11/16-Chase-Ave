@@ -35,3 +35,10 @@ Listing photos are not stored in this repository. The page loads them from `phot
 folder exists and from Zillow's image host otherwise.
 
 three.js is vendored in `vendor/` under the MIT license.
+
+## Handoff
+
+`handoff/HANDOFF.md` is a brief for anyone taking this over: the goal, the measured data, what was
+checked, and where the current build falls short. `handoff/current/` holds renders of the build and
+`handoff/data/` the traced plan as JSON. The listing photos and side-by-side comparisons that go with
+it are distributed separately as a zip, because they are not stored here.

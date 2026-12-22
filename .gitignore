@@ -1,3 +1,6 @@
 # Listing photos belong to the listing's photographer, so they stay out of the
 # repository. The page falls back to loading them from Zillow's image host.
 photos/
+handoff/reference/
+handoff/compare/
+*.zip
